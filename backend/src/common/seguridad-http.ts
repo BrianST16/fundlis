@@ -37,6 +37,16 @@ export interface ReglaLimite {
  * reemplaza por un almacen compartido (p. ej. Redis) sin cambiar las reglas.
  * Las reglas especificas (login, subidas) se cuentan aparte de la general.
  */
+/** IP del cliente: la de la cabecera del proxy de borde si se configuro, o req.ip. */
+export function ipCliente(req: Request, cabecera?: string): string {
+  if (cabecera) {
+    const valor = req.headers[cabecera];
+    const ip = (Array.isArray(valor) ? valor[0] : valor)?.split(',')[0].trim();
+    if (ip) return ip;
+  }
+  return req.ip ?? 'desconocida';
+}
+
 export class LimitadorPeticiones {
   private readonly contadores = new Map<string, { n: number; hasta: number }>();
   private readonly limpieza: ReturnType<typeof setInterval>;
@@ -73,11 +83,18 @@ export class LimitadorPeticiones {
     return null;
   }
 
-  middleware() {
+  /**
+   * @param cabeceraIp cabecera que trae la IP real del cliente, puesta por el
+   *   proxy de borde (p. ej. "cf-connecting-ip" de Cloudflare, que sobrescribe
+   *   cualquier valor enviado por el cliente). Solo debe configurarse cuando
+   *   TODO el trafico pasa por ese proxy; sin ella se usa req.ip (TRUST_PROXY).
+   */
+  middleware(cabeceraIp?: string) {
+    const cabecera = cabeceraIp?.trim().toLowerCase() || undefined;
     return (req: Request, res: Response, next: NextFunction) => {
       // Las verificaciones previas de CORS y la salud no cuentan.
       if (req.method === 'OPTIONS' || req.path.startsWith('/api/salud')) return next();
-      const espera = this.registrar(req.ip ?? 'desconocida', req.method, req.path);
+      const espera = this.registrar(ipCliente(req, cabecera), req.method, req.path);
       if (espera === null) return next();
       res.setHeader('Retry-After', String(espera));
       res.status(429).json({ statusCode: 429, message: 'Demasiadas peticiones. Intenta de nuevo en unos segundos.' });

@@ -33,6 +33,12 @@ services:
       # X-Forwarded-For (limite de peticiones por IP, D-65).
       - key: TRUST_PROXY
         value: "1"
+      # Render esta detras de Cloudflare, que escribe la IP real del cliente en
+      # CF-Connecting-IP (y sobrescribe la que mande el cliente). Con varios
+      # proxies delante, req.ip seria la de un proxy y el limite no funcionaria
+      # (hallazgo de las pruebas de Postman).
+      - key: IP_CLIENTE_CABECERA
+        value: cf-connecting-ip
       # --- Base de datos (Supabase, Session pooler) ---
       - key: DB_HOST
         sync: false
