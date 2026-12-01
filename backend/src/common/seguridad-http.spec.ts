@@ -1,4 +1,4 @@
-import { LimitadorPeticiones, cabecerasSeguridad, nombreArchivoSeguro, reglasPorDefecto } from './seguridad-http';
+import { LimitadorPeticiones, cabecerasSeguridad, ipCliente, nombreArchivoSeguro, reglasPorDefecto } from './seguridad-http';
 
 /** D-65: endurecimiento HTTP (S1 cabeceras, S2 limite de peticiones, S6 nombres de archivo). */
 describe('Seguridad HTTP (D-65)', () => {
@@ -69,6 +69,41 @@ describe('Seguridad HTTP (D-65)', () => {
       mw({ method: 'GET', path: '/api/categorias', ip: '1.1.1.1' } as any, res, next);
       expect(res.status).toHaveBeenCalledWith(429);
       expect(res.setHeader).toHaveBeenCalledWith('Retry-After', expect.any(String));
+      l.detener();
+    });
+  });
+
+  describe('S2: IP del cliente detras de un proxy de borde', () => {
+    const peticion = (ip: string, cabeceras: Record<string, string> = {}) =>
+      ({ method: 'POST', path: '/api/auth/google', ip, headers: cabeceras }) as any;
+    const res = () => {
+      const r: any = { setHeader: jest.fn(), json: jest.fn() };
+      r.status = jest.fn(() => r);
+      return r;
+    };
+
+    it('sin cabecera configurada usa req.ip e ignora la que mande el cliente', () => {
+      expect(ipCliente(peticion('10.0.0.1', { 'cf-connecting-ip': '1.2.3.4' }))).toBe('10.0.0.1');
+    });
+
+    it('con cabecera configurada usa la IP que pone el proxy (primer valor)', () => {
+      expect(ipCliente(peticion('10.0.0.1', { 'cf-connecting-ip': '1.2.3.4' }), 'cf-connecting-ip')).toBe('1.2.3.4');
+      expect(ipCliente(peticion('10.0.0.1', { 'x-real': '5.6.7.8, 9.9.9.9' }), 'x-real')).toBe('5.6.7.8');
+      expect(ipCliente(peticion('10.0.0.1'), 'cf-connecting-ip')).toBe('10.0.0.1');
+    });
+
+    it('el limite se acumula por la IP real aunque el proxy de entrada cambie', () => {
+      const l = new LimitadorPeticiones(reglasPorDefecto(), () => 0);
+      const mw = l.middleware('CF-Connecting-IP');
+      const next = jest.fn();
+      let ultimo: any;
+      for (let i = 0; i < 11; i++) {
+        ultimo = res();
+        // Cada intento llega desde un servidor distinto del proxy, pero es el mismo cliente.
+        mw(peticion(`172.16.0.${i}`, { 'cf-connecting-ip': '200.1.1.1' }), ultimo, next);
+      }
+      expect(next).toHaveBeenCalledTimes(10);
+      expect(ultimo.status).toHaveBeenCalledWith(429);
       l.detener();
     });
   });

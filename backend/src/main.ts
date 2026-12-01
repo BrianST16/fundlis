@@ -21,7 +21,8 @@ async function bootstrap() {
   app.use(cabecerasSeguridad(config.get<string>('NODE_ENV') === 'production'));
   if (config.get<string>('LIMITE_PETICIONES') !== 'off') {
     const general = Number(config.get<string>('LIMITE_PETICIONES_MINUTO')) || 300;
-    app.use(new LimitadorPeticiones(reglasPorDefecto(general)).middleware());
+    // Detras de Cloudflare (Render): IP_CLIENTE_CABECERA=cf-connecting-ip.
+    app.use(new LimitadorPeticiones(reglasPorDefecto(general)).middleware(config.get<string>('IP_CLIENTE_CABECERA')));
   }
 
   app.setGlobalPrefix('api');

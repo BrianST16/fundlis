@@ -165,8 +165,13 @@ Las claves se cargan en el panel y el certificado va como *Secret File* `supabas
      pueden escribir como `\n`. Sin certificado, el backend no arranca.
 2. `npm ci && npm run build && npm run start:prod`, que sirve en `PORT` con el
    prefijo `/api`.
-3. Detrás del proxy del hosting: `TRUST_PROXY=1`, para que el límite de
-   peticiones por IP (D-65) vea la IP real y no la del proxy. Las cabeceras de
+3. Detrás del proxy del hosting, el límite de peticiones por IP (D-65)
+   necesita la IP real del cliente. En Render hay dos capas de proxy
+   (Cloudflare y el balanceador), así que se usa
+   `IP_CLIENTE_CABECERA=cf-connecting-ip`: Cloudflare escribe ahí la IP real y
+   sobrescribe cualquier valor del cliente. Sin esa variable se usa
+   `TRUST_PROXY`. Lo detectaron las pruebas de Postman: con `TRUST_PROXY` el
+   límite no se activaba en Render. Las cabeceras de
    seguridad de la API (nosniff, anti-iframe, CSP, y HSTS con
    `NODE_ENV=production`) ya las pone el backend.
 4. Comprobar `GET https://TU-BACKEND/api/salud` → `"baseDatos":"conectada"`.
