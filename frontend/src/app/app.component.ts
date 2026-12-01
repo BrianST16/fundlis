@@ -111,15 +111,8 @@ function guardar(clave: string, valor: string): void {
         </nav>
       }
 
-      @if (auth.sesion(); as s) {
-        <div class="lateral-pie">
-          <span class="quien">{{ s.nombre }}</span>
-          <span class="papel">{{ etiquetaPapel() }}</span>
-          <button class="salir" (click)="auth.salir()" title="Salir">
-            <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17l-5-5 5-5M5 12h11" /></svg>
-            <span class="texto">Salir</span>
-          </button>
-          <a class="privacidad" routerLink="/privacidad" title="Política de privacidad">
+      <div class="lateral-pie">
+          <a class="privacidad" routerLink="/privacidad" routerLinkActive="activo" title="Política de privacidad">
             <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z" /></svg>
             <span class="texto">Privacidad</span>
           </a>
@@ -132,29 +125,24 @@ function guardar(clave: string, valor: string): void {
               <span class="texto">Modo oscuro</span>
             }
           </button>
+        <!-- La cuenta va siempre al final del menu. -->
+        <div class="cuenta">
+          @if (auth.sesion(); as s) {
+            <span class="quien">{{ s.nombre }}</span>
+            <span class="papel">{{ etiquetaPapel() }}</span>
+            <button class="salir" (click)="auth.salir()" title="Salir">
+              <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17l-5-5 5-5M5 12h11" /></svg>
+              <span class="texto">Salir</span>
+            </button>
+          } @else {
+            <!-- Invitado: el inicio de sesion vive en el menu, no en el catalogo. -->
+            <button class="salir" (click)="abrirLogin()" title="Iniciar sesión">
+              <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3" /><path d="M14 17l5-5-5-5M19 12H8" /></svg>
+              <span class="texto">Iniciar sesión</span>
+            </button>
+          }
         </div>
-      } @else {
-        <!-- Invitado: el inicio de sesion vive en el menu, no en el catalogo. -->
-        <div class="lateral-pie">
-          <button class="salir" (click)="abrirLogin()" title="Iniciar sesión">
-            <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3" /><path d="M14 17l5-5-5-5M19 12H8" /></svg>
-            <span class="texto">Iniciar sesión</span>
-          </button>
-          <a class="privacidad" routerLink="/privacidad" title="Política de privacidad">
-            <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z" /></svg>
-            <span class="texto">Privacidad</span>
-          </a>
-          <button class="tema" (click)="alternarTema()" [title]="tema() === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
-            @if (tema() === 'oscuro') {
-              <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-              <span class="texto">Modo claro</span>
-            } @else {
-              <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
-              <span class="texto">Modo oscuro</span>
-            }
-          </button>
-        </div>
-      }
+      </div>
     </aside>
 
     @if (loginAbierto()) {
