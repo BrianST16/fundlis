@@ -13,7 +13,7 @@ Tres componentes independientes:
 
 > **Estado verificado (2026-11-27):**
 >
-> - **Pruebas:** el backend pasa **242/242 pruebas unitarias** (`npm test`, 19
+> - **Pruebas:** el backend pasa **245/245 pruebas unitarias** (`npm test`, 19
 >   suites, datos ficticios, sin BD).
 > - **Compilación:** backend y frontend compilan para producción.
 > - **Base de datos:** PostgreSQL 17 en Supabase (D-68). `verificar-bd` pasa sus
@@ -711,7 +711,7 @@ a mano contra la BD de desarrollo.
 
 ```bash
 cd backend
-npm test        # 242 pruebas unitarias en 19 suites, datos ficticios, sin BD
+npm test        # 245 pruebas unitarias en 19 suites, datos ficticios, sin BD
 npx ts-node --transpile-only scripts/benchmark-kdtree.ts lis         # benchmark, datos tipo LIS
 npx ts-node --transpile-only scripts/benchmark-kdtree.ts selectivo   # benchmark, consultas selectivas
 ```

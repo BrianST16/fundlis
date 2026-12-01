@@ -1163,6 +1163,11 @@
   ],
   "variable": [
     {
+      "key": "baseUrl",
+      "value": "https://lis-dona-api.onrender.com/api",
+      "description": "URL de la API desplegada. Si el entorno define baseUrl, manda la del entorno."
+    },
+    {
       "key": "ofertaAsignadaId",
       "value": "83",
       "description": "Calculadora científica [DEMO] (asignada a la petición de abajo)"

@@ -12,7 +12,7 @@
 
 | Comando o prueba | Resultado |
 |---|---|
-| `npm test` (backend) | **19 suites, 242/242 pruebas**, datos ficticios, sin BD (2026-11-27) |
+| `npm test` (backend) | **19 suites, 245/245 pruebas**, datos ficticios, sin BD (2026-11-27) |
 | `npm run build` (backend) | Compila |
 | `ng build` (frontend, producción) | Compila. Bundle inicial de 327,2 kB (93,3 kB transferidos). La página más pesada es *custodia*, con 20,1 kB. |
 | Migraciones de Postgres en Supabase dev (001 esquema, 002 datos base, 003 seguridad) | Aplicadas sin errores; 22 tablas; datos base completos |
