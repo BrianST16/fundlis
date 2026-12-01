@@ -1,0 +1,1181 @@
+{
+  "info": {
+    "name": "LIS Dona - Pruebas de la API",
+    "description": "Pruebas de seguridad y reglas contra la API desplegada, por capas. Variables de entorno: baseUrl, tokenAdmin, tokenDonador, tokenEstudiante (los tokens se copian de localStorage 'lis_dona_token' tras iniciar sesión en la app; duran 8 h). Los ids de la demo están como variables de la colección: si recargas la demo, actualízalos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Red",
+      "description": "Disponibilidad, cabeceras de seguridad y CORS cerrado al dominio del frontend.",
+      "item": [
+        {
+          "name": "1.1 Salud de la API",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/salud",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "salud"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('La base de datos está conectada', () => pm.expect(pm.response.json().baseDatos).to.eql('conectada'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 Cabeceras de seguridad",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/salud",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "salud"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const h = (k) => pm.response.headers.get(k) || '';",
+                  "pm.test('CSP cerrada', () => pm.expect(h('Content-Security-Policy')).to.include(\"default-src 'none'\"));",
+                  "pm.test('nosniff', () => pm.expect(h('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('Anti-iframe', () => pm.expect(h('X-Frame-Options')).to.eql('DENY'));",
+                  "pm.test('HSTS (solo HTTPS)', () => pm.expect(h('Strict-Transport-Security')).to.include('max-age='));",
+                  "pm.test('No anuncia el framework', () => pm.expect(pm.response.headers.has('X-Powered-By')).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.3 CORS: origen del frontend permitido",
+          "request": {
+            "method": "OPTIONS",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://fundlis.vercel.app"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/catalogo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "catalogo"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Autoriza a fundlis.vercel.app', () => pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('https://fundlis.vercel.app'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.4 CORS: otro origen rechazado",
+          "request": {
+            "method": "OPTIONS",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://sitio-ajeno.example"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/catalogo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "catalogo"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('No autoriza un origen ajeno', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin')).to.be.false);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Identidad",
+      "description": "Solo entra quien trae un token válido; el perfil lo decide el correo verificado.",
+      "item": [
+        {
+          "name": "2.1 Sin token",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.2 Token de Google falso",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/google",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "google"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"eyJhbGciOiJSUzI1NiJ9.token-falso-de-prueba.firma-invalida\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Lo rechaza el backend', () => pm.expect(pm.response.json().message).to.include('no es válido'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.3 Token de la plataforma alterado",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDonador}}x"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            },
+            "description": "El mismo token del donador con un carácter de más: la firma ya no coincide."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.4 Perfil del donador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDonador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Perfil DONADOR', () => pm.expect(pm.response.json().perfil).to.eql('DONADOR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.5 Perfil del estudiante",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const yo = pm.response.json();",
+                  "pm.test('Perfil ESTUDIANTE', () => pm.expect(yo.perfil).to.eql('ESTUDIANTE'));",
+                  "pm.test('Correo @udea.edu.co', () => pm.expect(yo.email).to.match(/@udea\\.edu\\.co$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.6 Roles del administrador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Tiene rol ADMINISTRADOR', () => pm.expect(pm.response.json().roles).to.include('ADMINISTRADOR'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Autorización",
+      "description": "Cada rol solo hace lo suyo; lo decide el backend, no la interfaz.",
+      "item": [
+        {
+          "name": "3.1 Donador intenta ver usuarios",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDonador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.2 Estudiante intenta emparejar",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/emparejamiento/oferta/{{ofertaAsignadaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "emparejamiento",
+                "oferta",
+                "{{ofertaAsignadaId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.3 Estudiante intenta ver donaciones de donador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/mias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "mias"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.4 Donador intenta ver caracterización ajena",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDonador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/caracterizacion/usuario/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "caracterizacion",
+                "usuario",
+                "1"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.5 Administrador ve usuarios",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.6 Administrador empareja (KD-tree verificado)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/emparejamiento/oferta/{{ofertaAsignadaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "emparejamiento",
+                "oferta",
+                "{{ofertaAsignadaId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().diagnostico;",
+                  "pm.test('El árbol coincide con el filtro lineal', () => pm.expect(d.coincideConFiltroLineal).to.be.true);",
+                  "console.log('Compatibles:', d.compatibles, '| Excluidas:', d.incompatibles, '| Nodos visitados:', d.nodosVisitados);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Validación",
+      "description": "Toda entrada pasa por un DTO con lista blanca; las fotos se revisan por su firma binaria. Nada de esto escribe en la base.",
+      "item": [
+        {
+          "name": "4.1 Campo de más en una petición",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEstudiante}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/peticiones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "peticiones"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoriaId\": 1,\n  \"descripcion\": \"Prueba de validación desde Postman\",\n  \"campoInventado\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Rechaza el campo que no existe', () => pm.expect(JSON.stringify(pm.response.json().message)).to.include('campoInventado'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.2 Id que no es número",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "abc"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.3 Archivo de tipo no permitido",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDonador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/evidencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evidencias"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mime\": \"application/x-msdownload\",\n  \"contenidoBase64\": \"RXN0byBubyBlcyB1bmEgaW1hZ2VuOiBlcyB0ZXh0byBkaXNmcmF6YWRvIGRlIFBORyBwYXJhIHByb2JhciBsYSB2YWxpZGFjaW9uIHBvciBmaXJtYSBiaW5hcmlhLiBFc3RvIG5vIGVzIHVuYSBpbWFnZW46IGVzIHRleHRvIGRpc2ZyYXphZG8gZGUgUE5HIHBhcmEgcHJvYmFyIGxhIHZhbGlkYWNpb24gcG9yIGZpcm1hIGJpbmFyaWEuIEVzdG8gbm8gZXMgdW5hIGltYWdlbjogZXMgdGV4dG8gZGlzZnJhemFkbyBkZSBQTkcgcGFyYSBwcm9iYXIgbGEgdmFsaWRhY2lvbiBwb3IgZmlybWEgYmluYXJpYS4g\",\n  \"nombreOriginal\": \"programa.exe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.4 Texto disfrazado de imagen PNG",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDonador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/evidencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evidencias"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mime\": \"image/png\",\n  \"contenidoBase64\": \"RXN0byBubyBlcyB1bmEgaW1hZ2VuOiBlcyB0ZXh0byBkaXNmcmF6YWRvIGRlIFBORyBwYXJhIHByb2JhciBsYSB2YWxpZGFjaW9uIHBvciBmaXJtYSBiaW5hcmlhLiBFc3RvIG5vIGVzIHVuYSBpbWFnZW46IGVzIHRleHRvIGRpc2ZyYXphZG8gZGUgUE5HIHBhcmEgcHJvYmFyIGxhIHZhbGlkYWNpb24gcG9yIGZpcm1hIGJpbmFyaWEuIEVzdG8gbm8gZXMgdW5hIGltYWdlbjogZXMgdGV4dG8gZGlzZnJhemFkbyBkZSBQTkcgcGFyYSBwcm9iYXIgbGEgdmFsaWRhY2lvbiBwb3IgZmlybWEgYmluYXJpYS4g\",\n  \"nombreOriginal\": \"foto.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Detecta que no es una imagen real', () => pm.expect(pm.response.json().message).to.include('no corresponde'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Privacidad",
+      "description": "Catálogo anónimo y fotos de entregas solo para el personal del LIS.",
+      "item": [
+        {
+          "name": "5.1 Catálogo de donaciones anónimo",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/catalogo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "catalogo"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const t = pm.response.text();",
+                  "pm.test('Sin correos', () => pm.expect(t).to.not.include('@'));",
+                  "pm.test('Sin id ni nombre del donador', () => { pm.expect(t).to.not.include('donadorId'); pm.expect(t).to.not.include('\"donador\"'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.2 Catálogo de peticiones anónimo",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/peticiones/catalogo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "peticiones",
+                "catalogo"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const t = pm.response.text();",
+                  "pm.test('Sin correos', () => pm.expect(t).to.not.include('@'));",
+                  "pm.test('Sin id del estudiante', () => pm.expect(t).to.not.include('estudianteId'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.3 Foto de una recepción sin sesión",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/evidencias/{{evidenciaMovimientoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evidencias",
+                "{{evidenciaMovimientoId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.4 Foto de una recepción con otro donador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDonador}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/evidencias/{{evidenciaMovimientoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evidencias",
+                "{{evidenciaMovimientoId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.5 Foto de una recepción con el administrador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/evidencias/{{evidenciaMovimientoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "evidencias",
+                "{{evidenciaMovimientoId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Es una imagen', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(/^image\\//));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Reglas de negocio",
+      "description": "La regla se cumple aunque se llame a la API directamente. La petición se rechaza: no escribe en la base.",
+      "item": [
+        {
+          "name": "6.1 Doble asignación a una petición",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/asignaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asignaciones"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ofertaId\": {{ofertaAsignadaId}},\n  \"peticionId\": {{peticionAsignadaId}},\n  \"cantidad\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Ya tiene una asignación vigente', () => pm.expect(pm.response.json().message).to.include('asignación vigente'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Abuso (ejecutar al final)",
+      "description": "Bloquea tu IP un minuto para iniciar sesión: ejecútala de última.",
+      "item": [
+        {
+          "name": "7.1 Más de 10 inicios de sesión por minuto",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/google",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "google"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"eyJhbGciOiJSUzI1NiJ9.token-falso-de-prueba.firma-invalida\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 429', () => pm.response.to.have.status(429));",
+                  "pm.test('Indica cuánto esperar', () => pm.expect(pm.response.headers.has('Retry-After')).to.be.true);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Envía 10 intentos antes de la petición principal (el límite es 10 por minuto por IP).",
+                  "for (let i = 0; i < 10; i++) {",
+                  "  pm.sendRequest({ url: pm.variables.replaceIn('{{baseUrl}}/auth/google'), method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ credential: 'eyJhbGciOiJSUzI1NiJ9.token-falso-de-prueba.firma-invalida' }) } }, () => {});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "ofertaAsignadaId",
+      "value": "83",
+      "description": "Calculadora científica [DEMO] (asignada a la petición de abajo)"
+    },
+    {
+      "key": "peticionAsignadaId",
+      "value": "77",
+      "description": "Petición con asignación vigente de la calculadora"
+    },
+    {
+      "key": "evidenciaMovimientoId",
+      "value": "123",
+      "description": "Foto de la recepción del portátil [DEMO]"
+    }
+  ]
+}
