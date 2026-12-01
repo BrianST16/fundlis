@@ -9,4 +9,7 @@ export const environment = {
    * http://localhost:4200 entre los origenes autorizados.
    */
   googleClientId: '476444670258-cpeeedfg805cebs3739sjdg4hne3cku2.apps.googleusercontent.com',
+  /** Contacto de la politica de privacidad (/privacidad), el mismo correo de
+   *  asistencia de la pantalla de consentimiento de Google. */
+  correoPrivacidad: 'gamesplayer096@gmail.com',
 };

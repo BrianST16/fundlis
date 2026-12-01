@@ -83,5 +83,10 @@ export const rutas: Routes = [
     canActivate: [guardaSesion, guardaAdministrador],
     loadComponent: () => import('./paginas/usuarios.component').then((m) => m.UsuariosComponent),
   },
+  {
+    // Publica: la exige Google para publicar el inicio de sesion (Ley 1581 de 2012).
+    path: 'privacidad',
+    loadComponent: () => import('./paginas/privacidad.component').then((m) => m.PrivacidadComponent),
+  },
   { path: '**', redirectTo: 'catalogo' },
 ];
