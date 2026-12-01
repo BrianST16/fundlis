@@ -343,6 +343,13 @@ tr.con-tarea td:first-child { box-shadow: inset 4px 0 0 var(--rojo); }
   border: 1px solid rgba(255, 255, 255, .45); padding: .3rem .7rem; font-size: .82rem; margin-top: .4rem;
 }
 .lateral-pie .tema:hover { background: rgba(255, 255, 255, .1); }
+.lateral-pie .privacidad {
+  display: flex; align-items: center; gap: .5rem; padding: .35rem .6rem; margin-top: .3rem;
+  font-size: .82rem; color: inherit; opacity: .8; text-decoration: none; border-radius: 8px;
+}
+.lateral-pie .privacidad:hover, .lateral-pie .privacidad.activo { opacity: 1; background: rgba(255, 255, 255, .1); }
+.lateral.compacta .privacidad { padding: .45rem; justify-content: center; }
+.lateral.compacta .privacidad .texto { display: none; }
 .lateral.compacta .tema { padding: .45rem; }
 :root[data-tema="oscuro"] .lateral-pie .salir { background: var(--superficie); color: var(--texto); }
 

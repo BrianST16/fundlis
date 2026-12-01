@@ -119,6 +119,10 @@ function guardar(clave: string, valor: string): void {
             <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17l-5-5 5-5M5 12h11" /></svg>
             <span class="texto">Salir</span>
           </button>
+          <a class="privacidad" routerLink="/privacidad" title="Política de privacidad">
+            <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z" /></svg>
+            <span class="texto">Privacidad</span>
+          </a>
           <button class="tema" (click)="alternarTema()" [title]="tema() === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
             @if (tema() === 'oscuro') {
               <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
@@ -136,6 +140,10 @@ function guardar(clave: string, valor: string): void {
             <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3" /><path d="M14 17l5-5-5-5M19 12H8" /></svg>
             <span class="texto">Iniciar sesión</span>
           </button>
+          <a class="privacidad" routerLink="/privacidad" title="Política de privacidad">
+            <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z" /></svg>
+            <span class="texto">Privacidad</span>
+          </a>
           <button class="tema" (click)="alternarTema()" [title]="tema() === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
             @if (tema() === 'oscuro') {
               <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
